@@ -6,6 +6,8 @@ Minimalist local LAN phone ↔ PC drop utility for Windows 11 in the **[mono](ht
 [![Platform](https://img.shields.io/badge/Platform-Windows_11-18181B?style=flat-square&labelColor=121212)](https://panicattack123123.github.io/mono/)
 [![License](https://img.shields.io/badge/License-MIT-18181B?style=flat-square&labelColor=121212)](LICENSE)
 
+<img src="assets/screenshot.png" alt="mono.drop Neutral Studio UI" width="400" />
+
 ### Features
 - **Zero mobile app needed:** scan the QR code once from Android/iOS and add to your Home screen — auth cookie lasts 30 days and `monodrop.local` works over mDNS.
 - **Drop anything both ways:** photos/videos (with EXIF rotation & inline preview), multi-GB files via streaming multipart uploads (`.part` + atomic rename) and HTTP `Range` downloads, links, text, and `Ctrl + V` screenshots straight from Windows clipboard.
