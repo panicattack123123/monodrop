@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121212" id="meta-theme">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>mono.drop</title>
+<style>
+:root, [data-theme="dark"] {
+  --bg: #121212;
+  --surface: #191919;
+  --elevated: #222222;
+  --border: #2B2B2B;
+  --border-strong: #3F3F3F;
+  --text: #EDEDED;
+  --muted: #8A8A8A;
+  --accent: #EDEDED;
+  --accent-fg: #121212;
+  --ok: #3BA56C;
+  --err: #D95555;
+}
+[data-theme="light"] {
+  --bg: #F6F6F6;
+  --surface: #FFFFFF;
+  --elevated: #EFEFEF;
+  --border: #DCDCDC;
+  --border-strong: #BFBFBF;
+  --text: #171717;
+  --muted: #6B6B6B;
+  --accent: #171717;
+  --accent-fg: #FAFAFA;
+  --ok: #257D4E;
+  --err: #B83232;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px; line-height: 1.45;
+  overscroll-behavior-y: contain;
+}
+.mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+.app {
+  display: flex; flex-direction: column;
+  height: 100dvh; max-width: 680px; margin: 0 auto;
+}
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  background: var(--bg); flex-shrink: 0;
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); transition: background .2s; flex-shrink: 0; }
+.dot.ok { background: var(--ok); }
+.dot.err { background: var(--err); }
+.host-tag { font-size: 12px; color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hdr-actions { display: flex; align-items: center; gap: 6px; }
+
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 36px; height: 36px; padding: 0 8px;
+  border-radius: 6px; border: 1px solid transparent;
+  background: transparent; color: var(--muted);
+  cursor: pointer; font-size: 13px;
+}
+.icon-btn:active { background: var(--elevated); color: var(--text); }
+.icon-btn.bordered { border-color: var(--border); background: var(--surface); color: var(--text); }
+
+main {
+  flex: 1; overflow-y: auto; padding: 12px 14px 18px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.empty {
+  margin: auto; text-align: center; color: var(--muted);
+  padding: 32px 20px; max-width: 300px;
+}
+.empty .title { color: var(--text); font-weight: 600; margin-bottom: 6px; font-size: 15px; }
+.empty .sub { font-size: 13px; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; font-size: 11px; color: var(--muted);
+}
+.card-meta { display: flex; align-items: center; gap: 6px; }
+.badge {
+  display: inline-block; padding: 2px 6px; border-radius: 4px;
+  border: 1px solid var(--border); background: var(--elevated);
+  color: var(--muted); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.badge.pc { color: var(--text); border-color: var(--border-strong); }
+
+.text-body {
+  white-space: pre-wrap; word-break: break-word;
+  font-size: 14.5px; color: var(--text); margin: 0;
+  user-select: text; -webkit-user-select: text;
+}
+.text-body a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+.img-wrap {
+  position: relative; border-radius: 6px; overflow: hidden;
+  border: 1px solid var(--border); background: var(--bg);
+  cursor: pointer;
+}
+.img-wrap img {
+  display: block; width: 100%; max-height: 320px;
+  object-fit: contain; background: var(--bg);
+}
+
+.file-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 6px;
+  background: var(--elevated); border: 1px solid var(--border);
+}
+.ext-box {
+  min-width: 42px; height: 34px; padding: 0 6px;
+  border-radius: 5px; background: var(--bg); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; color: var(--text);
+  text-transform: uppercase; flex-shrink: 0;
+}
+.file-info { min-width: 0; flex: 1; }
+.file-name {
+  font-size: 13.5px; font-weight: 500; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.file-size { font-size: 11.5px; color: var(--muted); }
+
+.card-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 32px; padding: 0 11px; border-radius: 5px;
+  border: 1px solid var(--border); background: var(--elevated);
+  color: var(--text); font-size: 12.5px; font-weight: 500;
+  text-decoration: none; cursor: pointer;
+}
+.btn:active { opacity: 0.78; }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn.del {
+  margin-left: auto; width: 32px; padding: 0;
+  background: transparent; border-color: transparent; color: var(--muted);
+}
+.btn.del:active { color: var(--err); background: var(--elevated); }
+
+.upload-bar {
+  display: none; padding: 8px 14px; border-top: 1px solid var(--border);
+  background: var(--surface); gap: 6px; flex-direction: column;
+}
+.upload-bar.active { display: flex; }
+.upload-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); gap: 8px; }
+.upload-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.track { height: 4px; border-radius: 2px; background: var(--elevated); overflow: hidden; }
+.fill { height: 100%; width: 0%; background: var(--accent); transition: width 80ms linear; }
+
+footer {
+  border-top: 1px solid var(--border); background: var(--bg);
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  display: flex; align-items: flex-end; gap: 8px; flex-shrink: 0;
+}
+.pick-btn {
+  width: 42px; height: 42px; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+}
+.pick-btn:active { background: var(--elevated); }
+.composer-input {
+  flex: 1; min-height: 42px; max-height: 128px;
+  padding: 10px 12px; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); font: inherit; font-size: 15px;
+  resize: none; outline: none; line-height: 1.35;
+}
+.composer-input:focus { border-color: var(--border-strong); }
+.send-btn {
+  height: 42px; padding: 0 15px; border-radius: 7px;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-fg);
+  font-weight: 600; font-size: 14px; cursor: pointer; flex-shrink: 0;
+}
+.send-btn:disabled { opacity: 0.35; cursor: default; }
+
+.lock-screen {
+  display: none; position: fixed; inset: 0; z-index: 50;
+  background: var(--bg); padding: 24px;
+  align-items: center; justify-content: center;
+}
+.lock-screen.active { display: flex; }
+.lock-card {
+  width: 100%; max-width: 360px; padding: 22px;
+  border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.lock-title { font-size: 17px; font-weight: 600; }
+.lock-sub { font-size: 13px; color: var(--muted); }
+.lock-input {
+  width: 100%; height: 42px; padding: 0 12px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  font-size: 14px; outline: none;
+}
+.lock-err { font-size: 12.5px; color: var(--err); min-height: 18px; }
+
+.lightbox {
+  display: none; position: fixed; inset: 0; z-index: 60;
+  background: rgba(0,0,0,0.92); align-items: center; justify-content: center;
+  padding: 16px;
+}
+.lightbox.active { display: flex; }
+.lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(12px); opacity: 0;
+  pointer-events: none; transition: opacity .18s, transform .18s;
+  background: var(--elevated); color: var(--text); border: 1px solid var(--border-strong);
+  padding: 7px 14px; border-radius: 6px; font-size: 13px; z-index: 70;
+  max-width: 88vw; text-align: center;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.drop-mask {
+  display: none; position: fixed; inset: 0; z-index: 40;
+  background: rgba(18,18,18,0.85); border: 2px dashed var(--border-strong);
+  align-items: center; justify-content: center; font-size: 16px; font-weight: 600;
+}
+.drop-mask.active { display: flex; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="dot" id="conn-dot"></span>
+      <span class="mono">mono.drop</span>
+      <span class="host-tag mono" id="host-tag"></span>
+    </div>
+    <div class="hdr-actions">
+      <button class="icon-btn bordered mono" id="btn-refresh" title="Refresh">↻</button>
+    </div>
+  </header>
+
+  <main id="feed"></main>
+
+  <div class="upload-bar" id="upload-bar">
+    <div class="upload-row">
+      <span class="upload-name" id="upload-name"></span>
+      <span class="mono" id="upload-pct">0%</span>
+      <button class="icon-btn" id="upload-cancel" style="height:24px;min-width:24px;padding:0">×</button>
+    </div>
+    <div class="track"><div class="fill" id="upload-fill"></div></div>
+  </div>
+
+  <footer>
+    <input type="file" id="pick-media" accept="image/*,video/*" multiple hidden>
+    <input type="file" id="pick-file" multiple hidden>
+    <button class="pick-btn" id="btn-media" aria-label="Photos & Videos">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2"/>
+        <circle cx="8.5" cy="9.5" r="1.5"/>
+        <path d="M21 15l-5-5L5 20"/>
+      </svg>
+    </button>
+    <button class="pick-btn" id="btn-file" aria-label="Files">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21.44 11.05l-8.49 8.49a5.5 5.5 0 0 1-7.78-7.78l8.49-8.49a3.5 3.5 0 0 1 4.95 4.95l-8.49 8.49a1.5 1.5 0 0 1-2.12-2.12l7.78-7.78"/>
+      </svg>
+    </button>
+    <textarea class="composer-input" id="msg-input" rows="1" placeholder="Текст или ссылка..."></textarea>
+    <button class="send-btn" id="btn-send" disabled>↑</button>
+  </footer>
+</div>
+
+<div class="lock-screen" id="lock-screen">
+  <form class="lock-card" id="lock-form">
+    <div class="lock-title mono">mono.drop</div>
+    <div class="lock-sub" id="lock-sub">Отсканируйте QR-код на ПК или введите токен доступа из настроек.</div>
+    <input class="lock-input mono" id="lock-token" autocomplete="off" spellcheck="false" placeholder="Token...">
+    <div class="lock-err" id="lock-err"></div>
+    <button class="btn primary" type="submit" style="height:40px;font-size:14px" id="lock-btn">Подключиться</button>
+  </form>
+</div>
+
+<div class="lightbox" id="lightbox"><img id="lightbox-img" alt=""></div>
+<div class="drop-mask" id="drop-mask">Drop files to send</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const feedEl = $('feed');
+  const inputEl = $('msg-input');
+  const sendBtn = $('btn-send');
+  const dotEl = $('conn-dot');
+  const hostTag = $('host-tag');
+  const lockScreen = $('lock-screen');
+  const lockErr = $('lock-err');
+  const toastEl = $('toast');
+
+  let items = [];
+  let lang = 'ru';
+  let ws = null;
+  let reconnectTimer = null;
+  let activeXhr = null;
+  let toastTimer = null;
+
+  const T = {
+    ru: {
+      emptyTitle: 'Пока пусто',
+      emptySub: 'Отправь фото, файл, текст или ссылку — они мгновенно появятся на ПК и здесь.',
+      placeholder: 'Текст или ссылка...',
+      copy: 'Копировать',
+      copied: 'Скопировано',
+      open: 'Открыть',
+      save: 'Скачать',
+      sent: 'Отправлено',
+      uploaded: 'Загружено на ПК',
+      uploadErr: 'Ошибка загрузки',
+      pc: 'ПК',
+      phone: 'Телефон',
+      lockSub: 'Отсканируйте QR-код на ПК или введите токен доступа.',
+      lockBtn: 'Подключиться',
+      badToken: 'Неверный токен',
+    },
+    en: {
+      emptyTitle: 'Nothing here yet',
+      emptySub: 'Drop photos, files, text or links — they sync instantly between Pixel and PC.',
+      placeholder: 'Text or link...',
+      copy: 'Copy',
+      copied: 'Copied',
+      open: 'Open',
+      save: 'Download',
+      sent: 'Sent',
+      uploaded: 'Uploaded to PC',
+      uploadErr: 'Upload failed',
+      pc: 'PC',
+      phone: 'Phone',
+      lockSub: 'Scan the QR code on your PC or enter the access token.',
+      lockBtn: 'Connect',
+      badToken: 'Invalid token',
+    }
+  };
+  const tr = k => (T[lang] || T.ru)[k] || k;
+
+  function applyTheme(isDark) {
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    $('meta-theme').setAttribute('content', isDark ? '#121212' : '#F6F6F6');
+  }
+
+  function applyLang(l) {
+    lang = l === 'en' ? 'en' : 'ru';
+    inputEl.placeholder = tr('placeholder');
+    $('lock-sub').textContent = tr('lockSub');
+    $('lock-btn').textContent = tr('lockBtn');
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function fmtBytes(b) {
+    if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
+    if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+    if (b >= 1024) return (b / 1024).toFixed(1) + ' KB';
+    return b + ' B';
+  }
+
+  function fmtTime(ms) {
+    try {
+      const d = new Date(ms);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch { return ''; }
+  }
+
+  function extOf(name) {
+    if (!name) return 'FILE';
+    const i = name.lastIndexOf('.');
+    if (i <= 0 || i === name.length - 1) return 'FILE';
+    return name.slice(i + 1, i + 6).toUpperCase();
+  }
+
+  // Works reliably on Android Chrome even over plain LAN HTTP (where navigator.clipboard is restricted).
+  async function copyText(str) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(str);
+        showToast(tr('copied'));
+        return;
+      } catch {}
+    }
+    const ta = document.createElement('textarea');
+    ta.value = str;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    ta.style.top = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, str.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    document.body.removeChild(ta);
+    showToast(ok ? tr('copied') : 'Select & copy manually');
+  }
+
+  function renderTextWithLinks(container, text) {
+    const re = /(https?:\/\/[^\s<>"']+)/g;
+    let last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) container.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const a = document.createElement('a');
+      a.href = m[0];
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = m[0];
+      container.appendChild(a);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) container.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function firstUrl(text) {
+    const m = (text || '').match(/https?:\/\/[^\s<>"']+/);
+    return m ? m[0] : null;
+  }
+
+  function renderFeed() {
+    feedEl.innerHTML = '';
+    if (!items.length) {
+      const box = document.createElement('div');
+      box.className = 'empty';
+      box.innerHTML = `<div class="title"></div><div class="sub"></div>`;
+      box.querySelector('.title').textContent = tr('emptyTitle');
+      box.querySelector('.sub').textContent = tr('emptySub');
+      feedEl.appendChild(box);
+      return;
+    }
+
+    for (const it of items) {
+      const card = document.createElement('article');
+      card.className = 'card';
+
+      const head = document.createElement('div');
+      head.className = 'card-head';
+      const meta = document.createElement('div');
+      meta.className = 'card-meta';
+      const badge = document.createElement('span');
+      badge.className = 'badge mono' + (it.source === 'pc' ? ' pc' : '');
+      badge.textContent = it.source === 'pc' ? tr('pc') : tr('phone');
+      const tm = document.createElement('span');
+      tm.className = 'mono';
+      tm.textContent = fmtTime(it.timestamp_ms);
+      meta.append(badge, tm);
+      head.appendChild(meta);
+      card.appendChild(head);
+
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+
+      if (it.kind === 'text') {
+        const p = document.createElement('p');
+        p.className = 'text-body';
+        renderTextWithLinks(p, it.text || '');
+        card.appendChild(p);
+
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'btn primary';
+        copyBtn.textContent = tr('copy');
+        copyBtn.onclick = () => copyText(it.text || '');
+        actions.appendChild(copyBtn);
+
+        const url = firstUrl(it.text);
+        if (url) {
+          const openA = document.createElement('a');
+          openA.className = 'btn';
+          openA.href = url;
+          openA.target = '_blank';
+          openA.rel = 'noopener noreferrer';
+          openA.textContent = tr('open');
+          actions.appendChild(openA);
+        }
+      } else if (it.kind === 'image') {
+        const wrap = document.createElement('div');
+        wrap.className = 'img-wrap';
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.src = `/api/file/${encodeURIComponent(it.id)}?inline=1`;
+        img.alt = it.file_name || 'image';
+        wrap.onclick = () => {
+          $('lightbox-img').src = img.src;
+          $('lightbox').classList.add('active');
+        };
+        wrap.appendChild(img);
+        card.appendChild(wrap);
+
+        const info = document.createElement('div');
+        info.className = 'file-size mono';
+        info.textContent = `${it.file_name || 'image'} · ${fmtBytes(it.size_bytes || 0)}`;
+        card.appendChild(info);
+
+        const dl = document.createElement('a');
+        dl.className = 'btn primary';
+        dl.href = `/api/file/${encodeURIComponent(it.id)}`;
+        dl.download = it.file_name || 'image';
+        dl.textContent = tr('save');
+        actions.appendChild(dl);
+      } else {
+        const row = document.createElement('div');
+        row.className = 'file-row';
+        const ext = document.createElement('div');
+        ext.className = 'ext-box mono';
+        ext.textContent = extOf(it.file_name);
+        const fi = document.createElement('div');
+        fi.className = 'file-info';
+        const fn = document.createElement('div');
+        fn.className = 'file-name';
+        fn.textContent = it.file_name || 'file';
+        const fs = document.createElement('div');
+        fs.className = 'file-size mono';
+        fs.textContent = fmtBytes(it.size_bytes || 0);
+        fi.append(fn, fs);
+        row.append(ext, fi);
+        card.appendChild(row);
+
+        const dl = document.createElement('a');
+        dl.className = 'btn primary';
+        dl.href = `/api/file/${encodeURIComponent(it.id)}`;
+        dl.download = it.file_name || 'file';
+        dl.textContent = tr('save');
+        actions.appendChild(dl);
+      }
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn del';
+      delBtn.textContent = '×';
+      delBtn.onclick = async () => {
+        await fetch(`/api/items/${encodeURIComponent(it.id)}`, { method: 'DELETE' });
+      };
+      actions.appendChild(delBtn);
+
+      card.appendChild(actions);
+      feedEl.appendChild(card);
+    }
+  }
+
+  async function loadItems() {
+    try {
+      const res = await fetch('/api/items', { cache: 'no-store' });
+      if (res.status === 401) {
+        lockScreen.classList.add('active');
+        dotEl.className = 'dot err';
+        return false;
+      }
+      if (!res.ok) return false;
+      const data = await res.json();
+      lockScreen.classList.remove('active');
+      applyTheme(data.theme !== 'light');
+      applyLang(data.lang);
+      hostTag.textContent = data.host || '';
+      items = Array.isArray(data.items) ? data.items : [];
+      renderFeed();
+      return true;
+    } catch {
+      dotEl.className = 'dot err';
+      return false;
+    }
+  }
+
+  function connectWs() {
+    if (ws) { try { ws.close(); } catch {} ws = null; }
+    clearTimeout(reconnectTimer);
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(`${proto}//${location.host}/ws`);
+    ws.onopen = () => { dotEl.className = 'dot ok'; };
+    ws.onmessage = ev => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'item_added' && msg.item) {
+          items = [msg.item, ...items.filter(x => x.id !== msg.item.id)];
+          renderFeed();
+        } else if (msg.type === 'item_deleted') {
+          items = items.filter(x => x.id !== msg.id);
+          renderFeed();
+        } else if (msg.type === 'cleared') {
+          items = [];
+          renderFeed();
+        } else if (msg.type === 'theme') {
+          applyTheme(msg.theme !== 'light');
+          if (msg.lang) { applyLang(msg.lang); renderFeed(); }
+        } else if (msg.type === 'auth_reset') {
+          lockScreen.classList.add('active');
+          dotEl.className = 'dot err';
+        }
+      } catch {}
+    };
+    ws.onclose = () => {
+      dotEl.className = 'dot';
+      if (!lockScreen.classList.contains('active')) {
+        reconnectTimer = setTimeout(async () => {
+          if (await loadItems()) connectWs();
+        }, 2000);
+      }
+    };
+  }
+
+  async function sendText() {
+    const text = inputEl.value.trim();
+    if (!text) return;
+    sendBtn.disabled = true;
+    try {
+      const res = await fetch('/api/text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      if (res.status === 401) { lockScreen.classList.add('active'); return; }
+      if (res.ok) {
+        inputEl.value = '';
+        autoSize();
+        showToast(tr('sent'));
+      }
+    } finally {
+      sendBtn.disabled = !inputEl.value.trim();
+    }
+  }
+
+  function uploadFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    if (activeXhr) { try { activeXhr.abort(); } catch {} }
+
+    const fd = new FormData();
+    for (const f of files) fd.append('file', f, f.name);
+
+    const bar = $('upload-bar');
+    const fill = $('upload-fill');
+    const pctEl = $('upload-pct');
+    const nameEl = $('upload-name');
+    nameEl.textContent = files.length === 1 ? files[0].name : `${files.length} files`;
+    fill.style.width = '0%';
+    pctEl.textContent = '0%';
+    bar.classList.add('active');
+
+    const xhr = new XMLHttpRequest();
+    activeXhr = xhr;
+    xhr.open('POST', '/api/upload');
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable && e.total > 0) {
+        const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+        fill.style.width = pct + '%';
+        pctEl.textContent = `${pct}% · ${fmtBytes(e.loaded)}`;
+      }
+    };
+    xhr.onload = () => {
+      bar.classList.remove('active');
+      activeXhr = null;
+      if (xhr.status === 401) { lockScreen.classList.add('active'); return; }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        showToast(tr('uploaded'));
+      } else {
+        showToast(tr('uploadErr'));
+      }
+    };
+    xhr.onerror = xhr.onabort = () => {
+      bar.classList.remove('active');
+      activeXhr = null;
+    };
+    xhr.send(fd);
+  }
+
+  function autoSize() {
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(128, Math.max(42, inputEl.scrollHeight)) + 'px';
+    sendBtn.disabled = !inputEl.value.trim();
+  }
+
+  inputEl.addEventListener('input', autoSize);
+  inputEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendText();
+    }
+  });
+  inputEl.addEventListener('paste', e => {
+    const files = e.clipboardData && e.clipboardData.files;
+    if (files && files.length) {
+      e.preventDefault();
+      uploadFiles(files);
+    }
+  });
+
+  sendBtn.onclick = sendText;
+  $('btn-media').onclick = () => $('pick-media').click();
+  $('btn-file').onclick = () => $('pick-file').click();
+  $('pick-media').onchange = e => { uploadFiles(e.target.files); e.target.value = ''; };
+  $('pick-file').onchange = e => { uploadFiles(e.target.files); e.target.value = ''; };
+  $('upload-cancel').onclick = () => { if (activeXhr) activeXhr.abort(); };
+  $('btn-refresh').onclick = async () => { if (await loadItems()) connectWs(); };
+  $('lightbox').onclick = () => $('lightbox').classList.remove('active');
+
+  $('lock-form').onsubmit = async e => {
+    e.preventDefault();
+    lockErr.textContent = '';
+    const token = $('lock-token').value.trim();
+    if (!token) return;
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token })
+    });
+    if (res.ok) {
+      $('lock-token').value = '';
+      if (await loadItems()) connectWs();
+    } else {
+      lockErr.textContent = tr('badToken');
+    }
+  };
+
+  // Drag & drop support if opened from another laptop/tablet
+  let dragDepth = 0;
+  window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('drop-mask').classList.add('active'); });
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('drop-mask').classList.remove('active'); });
+  window.addEventListener('drop', e => {
+    e.preventDefault(); dragDepth = 0; $('drop-mask').classList.remove('active');
+    if (e.dataTransfer && e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files);
+  });
+
+  (async () => {
+    if (await loadItems()) connectWs();
+  })();
+})();
+</script>
+</body>
+</html>
