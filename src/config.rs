@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -377,6 +378,28 @@ pub fn unique_save_path(dir: &Path, filename: &str) -> (String, PathBuf) {
     let fallback = format!("{}_{}", now_ms(), safe);
     let path = dir.join(&fallback);
     (fallback, path)
+}
+
+
+/// Publish a completed same-directory staging file without replacing anything.
+/// Windows std::fs::rename allows replacement, so use MoveFileExW without
+/// MOVEFILE_REPLACE_EXISTING and retry the name choice after a collision.
+pub fn publish_part(part: &Path, dir: &Path, filename: &str) -> std::io::Result<(String, PathBuf)> {
+    use windows_sys::Win32::Storage::FileSystem::MoveFileExW;
+    let from: Vec<u16> = part.as_os_str().encode_wide().chain(Some(0)).collect();
+    for _ in 0..100 {
+        let (name, path) = unique_save_path(dir, filename);
+        let to: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+        if unsafe { MoveFileExW(from.as_ptr(), to.as_ptr(), 0) } != 0 {
+            return Ok((name, path));
+        }
+        let err = std::io::Error::last_os_error();
+        if err.kind() != std::io::ErrorKind::AlreadyExists && !path.exists() {
+            return Err(err);
+        }
+        // Another uploader won this name after our existence check.
+    }
+    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "could not allocate a unique file name"))
 }
 
 pub fn guess_mime_and_kind(file_name: &str) -> (&'static str, DropKind) {

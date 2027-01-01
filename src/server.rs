@@ -20,7 +20,7 @@ use tokio::sync::{broadcast, oneshot};
 use tokio_util::io::ReaderStream;
 
 use crate::config::{
-    constant_time_eq, guess_mime_and_kind, new_item_id, now_ms, save_history, unique_save_path,
+    constant_time_eq, guess_mime_and_kind, new_item_id, now_ms, save_history, publish_part,
     DropItem, DropKind, DropSource, PublicDropItem, MAX_HISTORY_ITEMS,
 };
 use crate::net::MdnsAdvertiser;
@@ -264,8 +264,16 @@ impl DropHub {
         let dir = self.save_dir();
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let base_name = format!("clipboard_{}.png", now_ms());
-        let (name, path) = unique_save_path(&dir, &base_name);
-        mono_core::win::atomic_write(&path, png_bytes).map_err(|e| e.to_string())?;
+        let part = dir.join(format!(".{}.part", new_item_id()));
+        let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&part)
+            .map_err(|e| e.to_string())?;
+        let write_result = std::io::Write::write_all(&mut file, png_bytes).and_then(|_| file.sync_all());
+        drop(file);
+        let result = write_result.and_then(|_| publish_part(&part, &dir, &base_name));
+        let (name, path) = match result {
+            Ok(final_file) => final_file,
+            Err(e) => { let _ = std::fs::remove_file(&part); return Err(e.to_string()); }
+        };
         let item = DropItem {
             id: new_item_id(),
             source: DropSource::Pc,
@@ -636,7 +644,7 @@ async fn handle_upload(
         let id = new_item_id();
         let part_path = save_dir.join(format!(".{}.part", id));
 
-        let mut file = match tokio::fs::File::create(&part_path).await {
+        let mut file = match tokio::fs::OpenOptions::new().write(true).create_new(true).open(&part_path).await {
             Ok(f) => f,
             Err(e) => {
                 hub.emit_ui(ServerEvent::UploadProgress(None));
@@ -684,12 +692,14 @@ async fn handle_upload(
             return (code, msg).into_response();
         }
 
-        let (final_name, final_path) = unique_save_path(&save_dir, &raw_name);
-        if let Err(e) = tokio::fs::rename(&part_path, &final_path).await {
-            let _ = tokio::fs::remove_file(&part_path).await;
-            hub.emit_ui(ServerEvent::UploadProgress(None));
-            return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response();
-        }
+        let (final_name, final_path) = match publish_part(&part_path, &save_dir, &raw_name) {
+            Ok(final_file) => final_file,
+            Err(e) => {
+                let _ = tokio::fs::remove_file(&part_path).await;
+                hub.emit_ui(ServerEvent::UploadProgress(None));
+                return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response();
+            }
+        };
 
         let (mime, kind) = guess_mime_and_kind(&final_name);
         let item = DropItem {
@@ -952,6 +962,38 @@ mod tests {
             || {},
         );
         (hub, dir)
+    }
+
+
+    #[test]
+    fn concurrent_publication_preserves_both_files() {
+        let dir = std::env::temp_dir().join(format!("monodrop_collision_{}", new_item_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.part");
+        let b = dir.join("b.part");
+        std::fs::write(&a, b"first").unwrap();
+        std::fs::write(&b, b"second").unwrap();
+        let barrier = Arc::new(std::sync::Barrier::new(2));
+        let jobs = [(a, b"first".as_slice()), (b, b"second".as_slice())];
+        let handles: Vec<_> = jobs.into_iter().map(|(part, data)| {
+            let dir = dir.clone();
+            let barrier = barrier.clone();
+            std::thread::spawn(move || {
+                barrier.wait();
+                let (_, path) = publish_part(&part, &dir, "photo.jpg").unwrap();
+                (path, data)
+            })
+        }).collect();
+        let mut paths = Vec::new();
+        for handle in handles {
+            let (path, expected) = handle.join().unwrap();
+            assert_eq!(std::fs::read(&path).unwrap(), expected);
+            paths.push(path);
+        }
+        assert_ne!(paths[0], paths[1]);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
+        for path in paths { std::fs::remove_file(path).unwrap(); }
+        std::fs::remove_dir(dir).unwrap();
     }
 
     #[tokio::test]
